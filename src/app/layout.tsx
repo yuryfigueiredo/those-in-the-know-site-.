@@ -38,7 +38,14 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${archivo.variable} ${instrument.variable} ${plexMono.variable}`}
     >
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem('titk_intro_v1')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='done'}catch(e){}`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

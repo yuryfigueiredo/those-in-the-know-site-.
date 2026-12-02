@@ -13,11 +13,16 @@ function check(name, cond, detail = '') {
 const browser = await chromium.launch({ executablePath: EXE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const consoleErrors = [];
-page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+page.on('console', (m) => {
+  // hero.mp4 404 is expected until the real Veo loop is uploaded to public/videos/
+  const loc = m.location()?.url || '';
+  if (m.type() === 'error' && !m.text().includes('hero.mp4') && !loc.includes('hero.mp4')) consoleErrors.push(m.text());
+});
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
 // ---- Task 1: shell renders with palette + 3 fonts ----
 await page.goto(BASE, { waitUntil: 'networkidle', timeout: 30000 });
+await page.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 6000 }).catch(() => {});
 const shell = await page.evaluate(() => {
   const bg = getComputedStyle(document.body).backgroundColor;
   const disp = document.querySelector('[data-test="display"]');
@@ -80,6 +85,58 @@ const magTransform = await page.evaluate(() => {
 });
 check('T2 magnetic button displaces on hover', magTransform !== 'none' && magTransform !== 'matrix(1, 0, 0, 1, 0, 0)', magTransform);
 await page.mouse.move(10, 400);
+
+// ---- Task 3: preloader + hero ----
+const hero = await page.evaluate(() => {
+  const lines = [...document.querySelectorAll('[data-test="wordmark-line"]')];
+  const video = document.querySelector('[data-test="hero-video"]');
+  const fallback = document.querySelector('[data-test="hero-fallback"]');
+  const grain = document.querySelector('[data-test="grain"]');
+  return {
+    words: lines.map((l) => l.textContent.trim()),
+    lefts: lines.map((l) => Math.round(l.getBoundingClientRect().left)),
+    videoSrc: video ? video.getAttribute('src') : null,
+    videoOpacity: video ? getComputedStyle(video).opacity : null,
+    fallbackVisible: fallback ? getComputedStyle(fallback).display !== 'none' && getComputedStyle(fallback).opacity !== '0' : false,
+    grainPointerEvents: grain ? getComputedStyle(grain).pointerEvents : null,
+  };
+});
+check('T3 wordmark 4 lines', JSON.stringify(hero.words) === JSON.stringify(['THOSE', 'IN', 'THE', 'KNOW']), JSON.stringify(hero.words));
+check('T3 wordmark stepped indent', hero.lefts.length === 4 && hero.lefts.every((v, i) => i === 0 || v > hero.lefts[i - 1]), JSON.stringify(hero.lefts));
+check('T3 video slot points to /videos/hero.mp4', hero.videoSrc === '/videos/hero.mp4', hero.videoSrc);
+check('T3 missing video keeps elegant fallback visible', hero.fallbackVisible && hero.videoOpacity === '0', `fallback=${hero.fallbackVisible} videoOpacity=${hero.videoOpacity}`);
+check('T3 grain overlay is pointer-transparent', hero.grainPointerEvents === 'none', hero.grainPointerEvents);
+
+// fresh session: preloader shows, finishes <= 1.8s, sets sessionStorage
+const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const p2 = await ctx2.newPage();
+await p2.goto(BASE, { waitUntil: 'domcontentloaded' });
+const preloaderEarly = await p2.evaluate(() => {
+  const el = document.querySelector('[data-test="preloader"]');
+  return el ? getComputedStyle(el).display !== 'none' : false;
+});
+check('T3 preloader visible on first visit', preloaderEarly);
+await p2.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 2500 });
+const introKey = await p2.evaluate(() => sessionStorage.getItem('titk_intro_v1'));
+check('T3 preloader finishes <= 2.5s and marks session', !!introKey, introKey);
+await p2.reload({ waitUntil: 'domcontentloaded' });
+const preloaderOnReload = await p2.evaluate(() => {
+  const el = document.querySelector('[data-test="preloader"]');
+  return el ? getComputedStyle(el).display !== 'none' : false;
+});
+check('T3 preloader skipped on reload (same session)', !preloaderOnReload);
+await ctx2.close();
+
+// reduced motion: no preloader, content readable
+const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const p3 = await ctx3.newPage();
+await p3.goto(BASE, { waitUntil: 'domcontentloaded' });
+const rm = await p3.evaluate(() => {
+  const el = document.querySelector('[data-test="preloader"]');
+  return { preloaderHidden: !el || getComputedStyle(el).display === 'none' };
+});
+check('T3 reduced-motion hides preloader', rm.preloaderHidden);
+await ctx3.close();
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

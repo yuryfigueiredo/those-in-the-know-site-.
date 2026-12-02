@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 const require = createRequire('C:/Users/Yury/pw-check/package.json');
 const { chromium } = require('playwright-core');
 
@@ -244,6 +245,49 @@ const dropMobile = await pM.evaluate(() => {
 });
 check('T5 mobile stacks 3 cards full-width', dropMobile.count === 3 && dropMobile.stacked && dropMobile.widths.every((w) => w > 300 && w <= 390), JSON.stringify(dropMobile));
 await ctxM.close();
+
+// ---- Task 6: footer + clube ----
+await page.evaluate(() => document.querySelector('#clube').scrollIntoView());
+await page.waitForTimeout(600);
+const footer = await page.evaluate(() => {
+  const f = document.querySelector('#clube');
+  const symbol = f.querySelector('svg');
+  const clock = f.querySelector('[data-test="rio-clock"]');
+  return {
+    symbolWidth: symbol ? Math.round(symbol.getBoundingClientRect().width) : 0,
+    copy: f.textContent.includes('entra pro clube. sem spam. só drop.'),
+    clockText: clock ? clock.textContent.trim() : null,
+    hasInstagram: !!f.querySelector('a[href*="instagram.com"]'),
+    hasCheckout: !!f.querySelector('a[href*="reserva.ink"]'),
+  };
+});
+check('T6 footer symbol large scale', footer.symbolWidth > 300, String(footer.symbolWidth));
+check('T6 club copy exact', footer.copy);
+check('T6 Rio clock format HH:MM:SS', /^\d{2}:\d{2}:\d{2}$/.test(footer.clockText || ''), footer.clockText);
+check('T6 instagram + checkout links', footer.hasInstagram && footer.hasCheckout);
+await page.waitForTimeout(1200);
+const clockLater = await page.evaluate(() => document.querySelector('[data-test="rio-clock"]').textContent.trim());
+check('T6 clock ticks', clockLater !== footer.clockText, `${footer.clockText} → ${clockLater}`);
+
+await page.fill('[data-test="clube-email"]', 'nao-e-email');
+await page.click('[data-test="clube-submit"]');
+await page.waitForSelector('[data-test="clube-feedback"]', { timeout: 5000 });
+const invalid = await page.evaluate(() => {
+  const el = document.querySelector('[data-test="clube-feedback"]');
+  return { text: el.textContent.trim(), color: getComputedStyle(el).color };
+});
+check('T6 invalid email shows error in #E05252', invalid.color === 'rgb(224, 82, 82)' && invalid.text.length > 0, JSON.stringify(invalid));
+
+await page.fill('[data-test="clube-email"]', 'teste@exemplo.com');
+await page.click('[data-test="clube-submit"]');
+await page.waitForFunction(() => {
+  const el = document.querySelector('[data-test="clube-feedback"]');
+  return el && getComputedStyle(el).color === 'rgb(87, 178, 110)';
+}, { timeout: 5000 });
+const valid = await page.evaluate(() => document.querySelector('[data-test="clube-feedback"]').textContent.trim());
+check('T6 valid email shows success in #57B26E', valid.length > 0, valid);
+const jsonl = fs.readFileSync('.data/clube.jsonl', 'utf8');
+check('T6 email persisted to .data/clube.jsonl', jsonl.includes('teste@exemplo.com'), jsonl.trim().split('\n').pop());
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

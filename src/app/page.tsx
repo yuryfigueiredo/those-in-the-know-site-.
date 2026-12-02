@@ -5,6 +5,7 @@ import Grain from '@/components/Grain';
 import SmoothScroll from '@/components/SmoothScroll';
 import Manifesto from '@/components/Manifesto';
 import DropGallery from '@/components/DropGallery';
+import Footer from '@/components/Footer';
 
 export default function Home() {
   return (
@@ -17,7 +18,7 @@ export default function Home() {
         <Hero />
         <Manifesto />
         <DropGallery />
-        <section id="clube" className="min-h-screen" />
+        <Footer />
       </main>
     </>
   );

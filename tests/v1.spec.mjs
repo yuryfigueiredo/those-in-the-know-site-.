@@ -184,7 +184,6 @@ const mobileOpacities = await pM.evaluate(() =>
 );
 check('T4 mobile has no Lenis', !mobile.lenis);
 check('T4 mobile lines all readable', mobileOpacities.every((o) => o > 0.9), JSON.stringify(mobileOpacities));
-await ctxM.close();
 
 // reduced motion: everything readable immediately
 const ctxR = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
@@ -196,6 +195,55 @@ const rmLines = await pR.evaluate(() => ({
 }));
 check('T4 reduced-motion: no Lenis, lines readable', !rmLines.lenis && rmLines.opacities.every((o) => o > 0.9), JSON.stringify(rmLines));
 await ctxR.close();
+
+// ---- Task 5: drop 01 gallery ----
+const drop = await page.evaluate(() => {
+  const cards = [...document.querySelectorAll('[data-test="piece-card"]')];
+  return {
+    count: cards.length,
+    codes: cards.map((c) => c.querySelector('[data-test="piece-code"]')?.textContent.trim()),
+    prices: cards.map((c) => c.querySelector('[data-test="piece-price"]')?.textContent.trim()),
+    hrefs: cards.map((c) => [...c.querySelectorAll('a')].find((a) => /ADQUIRIR/i.test(a.textContent))?.href),
+    specs: cards.map((c) => c.querySelector('[data-test="piece-specs"]')?.textContent || ''),
+    trackFlex: (() => { const t = document.querySelector('[data-test="drop-track"]'); return t ? getComputedStyle(t).flexDirection : null; })(),
+    pinned: !!document.querySelector('#drop01')?.closest('.pin-spacer') || !!document.querySelector('.pin-spacer #drop01'),
+  };
+});
+check('T5 three piece cards', drop.count === 3, String(drop.count));
+check('T5 codes TITK-01/03..03/03', JSON.stringify(drop.codes) === JSON.stringify(['TITK-01/03', 'TITK-02/03', 'TITK-03/03']), JSON.stringify(drop.codes));
+check('T5 price R$ 249 on all', drop.prices.every((p) => p === 'R$ 249'), JSON.stringify(drop.prices));
+check('T5 UTM per piece', JSON.stringify(drop.hrefs) === JSON.stringify([
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca01',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca02',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca03',
+]), JSON.stringify(drop.hrefs));
+check('T5 material + fit + honest null specs', drop.specs.every((s) => /algodão peruano/.test(s) && /oversized/.test(s) && /—/.test(s)), JSON.stringify(drop.specs));
+check('T5 desktop track is horizontal and pinned', drop.trackFlex === 'row' && drop.pinned, `${drop.trackFlex} pinned=${drop.pinned}`);
+
+await page.evaluate(() => {
+  const heroH = document.querySelector('#hero').offsetHeight;
+  const spacer = document.querySelector('#drop01').closest('.pin-spacer') || document.querySelector('#drop01');
+  window.scrollTo(0, spacer.offsetTop + window.innerHeight * 0.8);
+});
+await page.waitForTimeout(900);
+const trackX = await page.evaluate(() => {
+  const t = document.querySelector('[data-test="drop-track"]');
+  const m = getComputedStyle(t).transform;
+  return m === 'none' ? 0 : Number(m.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4] || 0);
+});
+check('T5 horizontal scroll moves track', trackX < -50, String(trackX));
+
+const dropMobile = await pM.evaluate(() => {
+  const cards = [...document.querySelectorAll('[data-test="piece-card"]')];
+  const rects = cards.map((c) => c.getBoundingClientRect());
+  return {
+    count: cards.length,
+    stacked: rects.length === 3 && rects[1].top >= rects[0].bottom - 1 && rects[2].top >= rects[1].bottom - 1,
+    widths: rects.map((r) => Math.round(r.width)),
+  };
+});
+check('T5 mobile stacks 3 cards full-width', dropMobile.count === 3 && dropMobile.stacked && dropMobile.widths.every((w) => w > 300 && w <= 390), JSON.stringify(dropMobile));
+await ctxM.close();
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

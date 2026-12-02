@@ -4,6 +4,7 @@ import Hero from '@/components/Hero';
 import Grain from '@/components/Grain';
 import SmoothScroll from '@/components/SmoothScroll';
 import Manifesto from '@/components/Manifesto';
+import DropGallery from '@/components/DropGallery';
 
 export default function Home() {
   return (
@@ -15,7 +16,7 @@ export default function Home() {
       <main>
         <Hero />
         <Manifesto />
-        <section id="drop01" className="min-h-screen" />
+        <DropGallery />
         <section id="clube" className="min-h-screen" />
       </main>
     </>

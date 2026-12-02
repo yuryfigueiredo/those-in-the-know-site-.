@@ -233,6 +233,24 @@ const trackX = await page.evaluate(() => {
   return m === 'none' ? 0 : Number(m.match(/matrix\(([^)]+)\)/)?.[1].split(',')[4] || 0);
 });
 check('T5 horizontal scroll moves track', trackX < -50, String(trackX));
+const plaqueReach = await page.evaluate(() => {
+  const section = document.querySelector('#drop01');
+  const spacer = section.closest('.pin-spacer');
+  window.scrollTo(0, spacer.offsetTop + 100);
+  return null;
+});
+await page.waitForTimeout(1500);
+const plaqueReach2 = await page.evaluate(() => {
+  const section = document.querySelector('#drop01');
+  const card = document.querySelector('[data-test="piece-card"]');
+  const btn = [...card.querySelectorAll('a')].find((a) => /ADQUIRIR/i.test(a.textContent));
+  return {
+    vh: window.innerHeight,
+    pinned: getComputedStyle(section).position === 'fixed',
+    btnBottom: Math.round(btn.getBoundingClientRect().bottom),
+  };
+});
+check('T5 plaque + acquire reachable inside pinned viewport', plaqueReach2.pinned && plaqueReach2.btnBottom <= plaqueReach2.vh, JSON.stringify(plaqueReach2));
 
 const dropMobile = await pM.evaluate(() => {
   const cards = [...document.querySelectorAll('[data-test="piece-card"]')];

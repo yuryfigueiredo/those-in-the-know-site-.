@@ -51,9 +51,9 @@ export default function DropGallery() {
       id="drop01"
       className="overflow-hidden bg-carvao pt-16"
     >
-      <div className="mx-auto max-w-7xl px-5 pt-14 md:px-8">
+      <div className="mx-auto max-w-7xl px-5 pt-8 md:px-8">
         <p className="font-mono text-xs tracking-widest text-spot">drop 01 — arquivo</p>
-        <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-5xl">
+        <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-4xl">
           Três peças. Nada a mais.
         </h2>
       </div>
@@ -61,7 +61,7 @@ export default function DropGallery() {
       <div
         ref={trackRef}
         data-test="drop-track"
-        className={`mx-auto flex max-w-7xl gap-10 px-5 py-14 md:px-8 ${horizontal ? 'w-max flex-row items-stretch' : 'flex-col'}`}
+        className={`mx-auto flex max-w-7xl gap-10 px-5 py-8 md:px-8 ${horizontal ? 'w-max flex-row items-stretch' : 'flex-col'}`}
       >
         {DROP01.map((piece) => (
           <article
@@ -69,7 +69,7 @@ export default function DropGallery() {
             data-test="piece-card"
             className={`group border border-borda bg-chumbo ${horizontal ? 'w-[38vw] shrink-0' : 'w-full'}`}
           >
-            <div className="relative aspect-[4/5] overflow-hidden bg-carvao">
+            <div className="relative h-[34vh] min-h-[200px] overflow-hidden bg-carvao">
               <div
                 className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]"
                 style={{
@@ -85,7 +85,7 @@ export default function DropGallery() {
               </span>
             </div>
 
-            <div className="space-y-4 border-t border-borda p-6">
+            <div className="space-y-3 border-t border-borda p-5">
               <p data-test="piece-code" className="font-mono text-xs tracking-widest text-spot">
                 {piece.code}
               </p>
@@ -99,7 +99,7 @@ export default function DropGallery() {
                 {piece.yarnTitle ?? '—'}
               </p>
               <div className="flex items-center justify-between pt-2">
-                <span data-test="piece-price" className="font-display text-3xl font-bold text-papel">
+                <span data-test="piece-price" className="font-display text-2xl font-bold text-papel">
                   {formatPrice(piece.priceBRL)}
                 </span>
                 <MagneticButton

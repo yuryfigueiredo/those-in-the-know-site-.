@@ -2,6 +2,8 @@ import Nav from '@/components/Nav';
 import Preloader from '@/components/Preloader';
 import Hero from '@/components/Hero';
 import Grain from '@/components/Grain';
+import SmoothScroll from '@/components/SmoothScroll';
+import Manifesto from '@/components/Manifesto';
 
 export default function Home() {
   return (
@@ -9,13 +11,10 @@ export default function Home() {
       <Preloader />
       <Nav />
       <Grain />
+      <SmoothScroll />
       <main>
         <Hero />
-        <section id="manifesto" className="flex min-h-screen items-center justify-center">
-          <p data-test="editorial" className="font-editorial text-xl italic text-fumaca">
-            só sei que nada sei
-          </p>
-        </section>
+        <Manifesto />
         <section id="drop01" className="min-h-screen" />
         <section id="clube" className="min-h-screen" />
       </main>

@@ -26,7 +26,7 @@ await page.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout
 const shell = await page.evaluate(() => {
   const bg = getComputedStyle(document.body).backgroundColor;
   const disp = document.querySelector('[data-test="display"]');
-  const edit = document.querySelector('[data-test="editorial"]');
+  const edit = document.querySelector('[data-test="manifesto-quote"]');
   const mono = document.querySelector('[data-test="mono"]');
   return {
     bg,
@@ -137,6 +137,65 @@ const rm = await p3.evaluate(() => {
 });
 check('T3 reduced-motion hides preloader', rm.preloaderHidden);
 await ctx3.close();
+
+// ---- Task 4: Lenis + manifesto ----
+const lenisDesktop = await page.evaluate(() => document.documentElement.classList.contains('lenis'));
+check('T4 Lenis active on desktop', lenisDesktop);
+
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(400);
+const manifestoStart = await page.evaluate(() => {
+  const lines = [...document.querySelectorAll('[data-test="manifesto-line"]')];
+  return {
+    count: lines.length,
+    opacities: lines.map((l) => Number(getComputedStyle(l).opacity)),
+    quote: document.querySelector('[data-test="manifesto-quote"]')?.textContent || '',
+    final: document.querySelector('[data-test="manifesto-final"]')?.textContent.trim() || '',
+  };
+});
+check('T4 manifesto has >= 5 lines', manifestoStart.count >= 5, String(manifestoStart.count));
+check('T4 later lines hidden before reveal', manifestoStart.opacities.length >= 5 && manifestoStart.opacities[4] < 0.5, JSON.stringify(manifestoStart.opacities));
+check('T4 Sócrates quote present', /só sei que nada sei/i.test(manifestoStart.quote), manifestoStart.quote);
+check('T4 ends with if you know, you know.', manifestoStart.final === 'if you know, you know.', manifestoStart.final);
+
+await page.evaluate(() => {
+  // pinned section becomes fixed (offsetTop 0); use unpinned hero height as anchor
+  const heroH = document.querySelector('#hero').offsetHeight;
+  window.scrollTo(0, heroH + window.innerHeight * 1.2);
+});
+await page.waitForTimeout(900);
+const manifestoMid = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-test="manifesto-line"]')].map((l) => Number(getComputedStyle(l).opacity))
+);
+check('T4 scroll reveals later lines', manifestoMid[4] > manifestoStart.opacities[4], JSON.stringify(manifestoMid));
+
+// mobile: no Lenis, all lines readable
+const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const pM = await ctxM.newPage();
+await pM.goto(BASE, { waitUntil: 'networkidle' });
+await pM.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 6000 }).catch(() => {});
+const mobile = await pM.evaluate(() => {
+  document.querySelector('#manifesto').scrollIntoView();
+  return { lenis: document.documentElement.classList.contains('lenis') };
+});
+await pM.waitForTimeout(600);
+const mobileOpacities = await pM.evaluate(() =>
+  [...document.querySelectorAll('[data-test="manifesto-line"]')].map((l) => Number(getComputedStyle(l).opacity))
+);
+check('T4 mobile has no Lenis', !mobile.lenis);
+check('T4 mobile lines all readable', mobileOpacities.every((o) => o > 0.9), JSON.stringify(mobileOpacities));
+await ctxM.close();
+
+// reduced motion: everything readable immediately
+const ctxR = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const pR = await ctxR.newPage();
+await pR.goto(BASE, { waitUntil: 'networkidle' });
+const rmLines = await pR.evaluate(() => ({
+  lenis: document.documentElement.classList.contains('lenis'),
+  opacities: [...document.querySelectorAll('[data-test="manifesto-line"]')].map((l) => Number(getComputedStyle(l).opacity)),
+}));
+check('T4 reduced-motion: no Lenis, lines readable', !rmLines.lenis && rmLines.opacities.every((o) => o > 0.9), JSON.stringify(rmLines));
+await ctxR.close();
 
 await browser.close();
 const failed = results.filter((r) => !r.ok);

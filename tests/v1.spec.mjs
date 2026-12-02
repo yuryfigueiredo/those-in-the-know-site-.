@@ -307,6 +307,70 @@ check('T6 valid email shows success in #57B26E', valid.length > 0, valid);
 const jsonl = fs.readFileSync('.data/clube.jsonl', 'utf8');
 check('T6 email persisted to .data/clube.jsonl', jsonl.includes('teste@exemplo.com'), jsonl.trim().split('\n').pop());
 
+// ---- Task 7: review fixes ----
+const videoAutoplay = await page.evaluate(() => {
+  const v = document.querySelector('[data-test="hero-video"]');
+  return v ? v.autoplay : null;
+});
+check('T7 hero video has autoplay', videoAutoplay === true, String(videoAutoplay));
+
+await page.fill('[data-test="clube-email"]', 'sem-arroba');
+await page.click('[data-test="clube-submit"]');
+await page.waitForTimeout(600);
+const a11y = await page.evaluate(() => {
+  const input = document.querySelector('[data-test="clube-email"]');
+  const fb = document.querySelector('[data-test="clube-feedback"]');
+  return {
+    ariaInvalid: input.getAttribute('aria-invalid'),
+    describedby: input.getAttribute('aria-describedby'),
+    fbRole: fb ? fb.getAttribute('role') : null,
+    fbLive: fb ? fb.getAttribute('aria-live') : null,
+  };
+});
+check('T7 form feedback announced (role=status aria-live)', a11y.fbRole === 'status' && a11y.fbLive === 'polite', JSON.stringify(a11y));
+check('T7 input aria-invalid + describedby on error', a11y.ariaInvalid === 'true' && a11y.describedby === 'clube-feedback', JSON.stringify(a11y));
+
+// API hardening (direct fetch)
+const oversize = await fetch(BASE + '/api/clube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'x'.repeat(20000) + '@e.com' }) });
+check('T7 oversize payload rejected', oversize.status === 400 || oversize.status === 413, String(oversize.status));
+const longLocal = await fetch(BASE + '/api/clube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'a'.repeat(300) + '@exemplo.com' }) });
+check('T7 overlong email rejected', longLocal.status === 400, String(longLocal.status));
+const dedupEmail = `dedup-${Date.now()}@exemplo.com`;
+await fetch(BASE + '/api/clube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: dedupEmail }) });
+await fetch(BASE + '/api/clube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: dedupEmail }) });
+const dedupCount = fs.readFileSync('.data/clube.jsonl', 'utf8').split('\n').filter((l) => l.includes(dedupEmail)).length;
+check('T7 duplicate email stored once', dedupCount === 1, String(dedupCount));
+let got429 = false;
+for (let i = 0; i < 8; i++) {
+  const r = await fetch(BASE + '/api/clube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `rl${i}-${Date.now()}@exemplo.com` }) });
+  if (r.status === 429) { got429 = true; break; }
+}
+check('T7 rate limit kicks in', got429);
+
+// resize across breakpoint reconfigures motion
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(800);
+const afterShrink = await page.evaluate(() => ({
+  lenis: document.documentElement.classList.contains('lenis'),
+  track: getComputedStyle(document.querySelector('[data-test="drop-track"]')).flexDirection,
+}));
+check('T7 resize to mobile disables Lenis + stacks gallery', !afterShrink.lenis && afterShrink.track === 'column', JSON.stringify(afterShrink));
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.waitForTimeout(800);
+const afterGrow = await page.evaluate(() => ({
+  lenis: document.documentElement.classList.contains('lenis'),
+  track: getComputedStyle(document.querySelector('[data-test="drop-track"]')).flexDirection,
+}));
+check('T7 resize to desktop re-enables Lenis + horizontal', afterGrow.lenis && afterGrow.track === 'row', JSON.stringify(afterGrow));
+
+// reduced motion: no video element at all
+const ctxV = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const pV = await ctxV.newPage();
+await pV.goto(BASE, { waitUntil: 'networkidle' });
+const rmVideo = await pV.evaluate(() => !!document.querySelector('[data-test="hero-video"]'));
+check('T7 reduced-motion renders no video', !rmVideo);
+await ctxV.close();
+
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

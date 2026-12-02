@@ -70,6 +70,8 @@ export default function Footer() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu e-mail"
               aria-label="seu e-mail"
+              aria-invalid={feedback?.kind === 'erro'}
+              aria-describedby="clube-feedback"
               className="w-full border border-borda bg-carvao px-4 py-3 font-mono text-sm text-papel placeholder:text-fumaca focus:border-spot focus:outline-none"
             />
             <button
@@ -81,14 +83,15 @@ export default function Footer() {
               ENTRAR
             </button>
           </form>
-          {feedback && (
-            <p
-              data-test="clube-feedback"
-              className={`mt-4 font-mono text-xs ${feedback.kind === 'ok' ? 'text-sucesso' : 'text-erro'}`}
-            >
-              {feedback.text}
-            </p>
-          )}
+          <p
+            id="clube-feedback"
+            data-test="clube-feedback"
+            role="status"
+            aria-live="polite"
+            className={`mt-4 font-mono text-xs ${feedback ? (feedback.kind === 'ok' ? 'text-sucesso' : 'text-erro') : ''}`}
+          >
+            {feedback?.text ?? ''}
+          </p>
         </div>
 
         <div className="mt-20 flex flex-col items-center justify-between gap-6 border-t border-borda py-8 font-mono text-xs text-fumaca md:flex-row">

@@ -4,13 +4,15 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useMotionMode } from '@/hooks/useMotionMode';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function SmoothScroll() {
+  const { desktop, reduced } = useMotionMode();
+
   useEffect(() => {
-    if (window.innerWidth < 768) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!desktop || reduced) return;
 
     const lenis = new Lenis({ autoRaf: false });
     lenis.on('scroll', ScrollTrigger.update);
@@ -20,9 +22,10 @@ export default function SmoothScroll() {
 
     return () => {
       gsap.ticker.remove(raf);
+      gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
     };
-  }, []);
+  }, [desktop, reduced]);
 
   return null;
 }

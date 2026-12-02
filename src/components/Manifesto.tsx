@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useMotionMode } from '@/hooks/useMotionMode';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,6 +17,8 @@ const LINES = [
 
 export default function Manifesto() {
   const sectionRef = useRef<HTMLElement>(null);
+  const { desktop, reduced } = useMotionMode();
+  const animated = desktop && !reduced;
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -24,12 +27,9 @@ export default function Manifesto() {
     const quote = section.querySelector('[data-test="manifesto-quote"]');
     const final = section.querySelector('[data-test="manifesto-final"]');
 
-    const animated =
-      window.innerWidth >= 768 &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     if (!animated) {
       gsap.set([lines, quote, final], { opacity: 1, filter: 'blur(0px)', y: 0 });
+      gsap.set(section, { clearProps: 'backgroundColor' });
       return;
     }
 
@@ -57,7 +57,7 @@ export default function Manifesto() {
       tl.scrollTrigger?.kill();
       tl.kill();
     };
-  }, []);
+  }, [animated]);
 
   return (
     <section

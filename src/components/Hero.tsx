@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import Symbol from './Symbol';
+import { useMotionMode } from '@/hooks/useMotionMode';
 
 const WORDMARK = ['THOSE', 'IN', 'THE', 'KNOW'];
 
 export default function Hero() {
   const [videoReady, setVideoReady] = useState(false);
+  const { reduced } = useMotionMode();
 
   return (
     <section
@@ -39,16 +41,19 @@ export default function Hero() {
         <div className="absolute inset-0 bg-gradient-to-t from-void via-transparent to-void/60" />
       </div>
 
-      <video
-        data-test="hero-video"
-        src="/videos/hero.mp4"
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        onCanPlay={() => setVideoReady(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
-      />
+      {!reduced && (
+        <video
+          data-test="hero-video"
+          src="/videos/hero.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onCanPlay={() => setVideoReady(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+        />
+      )}
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 md:px-8">
         <h1 data-test="display" className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em] text-papel [font-stretch:125%]">

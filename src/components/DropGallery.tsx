@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import MagneticButton from './MagneticButton';
 import { DROP01, formatPrice } from '@/data/drop01';
 import { acquireUrl } from '@/data/site';
+import { useMotionMode } from '@/hooks/useMotionMode';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,17 +14,19 @@ export default function DropGallery() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [horizontal, setHorizontal] = useState(false);
+  const { desktop, reduced } = useMotionMode();
+  const animated = desktop && !reduced;
 
   useLayoutEffect(() => {
-    const animated =
-      window.innerWidth >= 768 &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setHorizontal(animated);
-    if (!animated) return;
-
     const section = sectionRef.current;
     const track = trackRef.current;
     if (!section || !track) return;
+
+    if (!animated) {
+      gsap.set(track, { clearProps: 'x' });
+      return;
+    }
 
     const distance = () => track.scrollWidth - window.innerWidth;
     const tween = gsap.to(track, {
@@ -43,7 +46,7 @@ export default function DropGallery() {
       tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, []);
+  }, [animated]);
 
   return (
     <section
@@ -74,7 +77,7 @@ export default function DropGallery() {
                 className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]"
                 style={{
                   background:
-                    'radial-gradient(ellipse 70% 55% at 50% 35%, rgba(217,164,65,0.14), transparent 70%), linear-gradient(180deg, #1a1a1e 0%, #141416 100%)',
+                    'radial-gradient(ellipse 70% 55% at 50% 35%, rgba(217,164,65,0.14), transparent 70%), linear-gradient(180deg, var(--color-chumbo) 0%, var(--color-carvao) 100%)',
                 }}
               />
               <span className="absolute bottom-4 right-5 font-display text-6xl font-bold uppercase text-borda [font-stretch:125%]">

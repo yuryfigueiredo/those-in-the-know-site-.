@@ -154,8 +154,8 @@ const manifestoStart = await page.evaluate(() => {
 });
 check('T4 manifesto has >= 5 lines', manifestoStart.count >= 5, String(manifestoStart.count));
 check('T4 later lines hidden before reveal', manifestoStart.opacities.length >= 5 && manifestoStart.opacities[4] < 0.5, JSON.stringify(manifestoStart.opacities));
-check('T4 Sócrates quote present', /só sei que nada sei/i.test(manifestoStart.quote), manifestoStart.quote);
-check('T4 ends with if you know, you know.', manifestoStart.final === 'if you know, you know.', manifestoStart.final);
+check('T4 whisper line present', /só pra quem sabe/i.test(manifestoStart.quote), manifestoStart.quote);
+check('T4 ends with brand name', manifestoStart.final === 'those in the know', manifestoStart.final);
 
 await page.evaluate(() => {
   // pinned section becomes fixed (offsetTop 0); use unpinned hero height as anchor

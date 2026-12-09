@@ -81,10 +81,13 @@ export default function Manifesto() {
           data-test="manifesto-quote"
           className="pt-6 font-editorial text-2xl italic text-spot md:text-3xl"
         >
-          “só sei que nada sei”
+          só pra quem sabe...
         </p>
-        <p data-test="manifesto-final" className="pt-8 font-mono text-sm text-fumaca">
-          if you know, you know.
+        <p
+          data-test="manifesto-final"
+          className="pt-8 font-display text-lg font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-xl"
+        >
+          those in the know
         </p>
       </div>
     </section>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import MagneticButton from './MagneticButton';
@@ -14,8 +14,29 @@ export default function DropGallery() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [horizontal, setHorizontal] = useState(false);
+  const [index, setIndex] = useState(1);
+  const [progress, setProgress] = useState(0);
   const { desktop, reduced } = useMotionMode();
   const animated = desktop && !reduced;
+
+  useEffect(() => {
+    if (reduced) return;
+    const vids = [
+      ...(sectionRef.current?.querySelectorAll<HTMLVideoElement>('[data-test="drop-video"]') ?? []),
+    ];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) video.play().catch(() => {});
+          else video.pause();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    vids.forEach((v) => io.observe(v));
+    return () => io.disconnect();
+  }, [reduced]);
 
   useLayoutEffect(() => {
     setHorizontal(animated);
@@ -39,6 +60,10 @@ export default function DropGallery() {
         pin: true,
         scrub: 0.5,
         invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          setProgress(self.progress);
+          setIndex(Math.min(3, Math.floor(self.progress * 3) + 1));
+        },
       },
     });
 
@@ -55,10 +80,24 @@ export default function DropGallery() {
       className="overflow-hidden bg-carvao pt-16"
     >
       <div className="mx-auto max-w-7xl px-5 pt-8 md:px-8">
-        <p className="font-mono text-xs tracking-widest text-spot">drop 01 — arquivo</p>
-        <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-4xl">
-          Três peças. Nada a mais.
-        </h2>
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <p className="font-mono text-xs tracking-widest text-spot">drop 01 — arquivo</p>
+            <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-4xl">
+              Três peças. Nada a mais.
+            </h2>
+          </div>
+          <p data-test="drop-counter" className="shrink-0 whitespace-nowrap font-mono text-xs tracking-widest text-fumaca">
+            0{index} / 03
+          </p>
+        </div>
+        <div className="mt-4 h-px w-full bg-borda">
+          <div
+            data-test="drop-progress"
+            className="h-px origin-left bg-spot"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </div>
       </div>
 
       <div
@@ -66,7 +105,7 @@ export default function DropGallery() {
         data-test="drop-track"
         className={`mx-auto flex max-w-7xl gap-10 px-5 py-8 md:px-8 ${horizontal ? 'w-max flex-row items-stretch' : 'flex-col'}`}
       >
-        {DROP01.map((piece) => (
+        {DROP01.map((piece, pieceIndex) => (
           <article
             key={piece.code}
             data-test="piece-card"
@@ -80,6 +119,20 @@ export default function DropGallery() {
                     'radial-gradient(ellipse 70% 55% at 50% 35%, rgba(217,164,65,0.14), transparent 70%), linear-gradient(180deg, var(--color-chumbo) 0%, var(--color-carvao) 100%)',
                 }}
               />
+              {!reduced && (
+                <video
+                  data-test="drop-video"
+                  src="/videos/fabric.mp4"
+                  muted
+                  loop
+                  playsInline
+                  preload="none"
+                  onLoadedMetadata={(e) => {
+                    e.currentTarget.currentTime = pieceIndex * 2;
+                  }}
+                  className="absolute inset-0 h-full w-full object-cover opacity-80"
+                />
+              )}
               <span className="absolute bottom-4 right-5 font-display text-6xl font-bold uppercase text-borda [font-stretch:125%]">
                 {piece.code.split('/')[0].replace('TITK-', '')}
               </span>

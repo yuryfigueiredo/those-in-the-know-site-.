@@ -64,7 +64,7 @@ const SPOT = 'rgb(217, 164, 65)';
 check('T2 at top stroke 1 is spot', nav && nav.fills[0] === SPOT && nav.fills[1] !== SPOT, JSON.stringify(nav?.fills));
 
 await page.evaluate(() => document.querySelector('#drop01').scrollIntoView());
-await page.waitForTimeout(400);
+await page.waitForTimeout(750);
 const fillsAtDrop = await page.evaluate(() =>
   [...document.querySelectorAll('nav svg rect')].map((x) => getComputedStyle(x).fill)
 );
@@ -96,6 +96,7 @@ const hero = await page.evaluate(() => {
     lefts: lines.map((l) => Math.round(l.getBoundingClientRect().left)),
     videoSrc: video ? video.getAttribute('src') : null,
     videoOpacity: video ? getComputedStyle(video).opacity : null,
+    videoReady: video ? video.readyState >= 3 : false,
     fallbackVisible: fallback ? getComputedStyle(fallback).display !== 'none' && getComputedStyle(fallback).opacity !== '0' : false,
     grainPointerEvents: grain ? getComputedStyle(grain).pointerEvents : null,
   };
@@ -103,7 +104,7 @@ const hero = await page.evaluate(() => {
 check('T3 wordmark 4 lines', JSON.stringify(hero.words) === JSON.stringify(['THOSE', 'IN', 'THE', 'KNOW']), JSON.stringify(hero.words));
 check('T3 wordmark stepped indent', hero.lefts.length === 4 && hero.lefts.every((v, i) => i === 0 || v > hero.lefts[i - 1]), JSON.stringify(hero.lefts));
 check('T3 video slot points to /videos/hero.mp4', hero.videoSrc === '/videos/hero.mp4', hero.videoSrc);
-check('T3 missing video keeps elegant fallback visible', hero.fallbackVisible && hero.videoOpacity === '0', `fallback=${hero.fallbackVisible} videoOpacity=${hero.videoOpacity}`);
+check('T3 fallback under video, opacity gated by readiness', hero.fallbackVisible && (hero.videoReady ? hero.videoOpacity === '1' : hero.videoOpacity === '0'), `fallback=${hero.fallbackVisible} ready=${hero.videoReady} videoOpacity=${hero.videoOpacity}`);
 check('T3 grain overlay is pointer-transparent', hero.grainPointerEvents === 'none', hero.grainPointerEvents);
 
 // fresh session: preloader shows, finishes <= 1.8s, sets sessionStorage
@@ -361,12 +362,123 @@ const afterGrow = await page.evaluate(() => ({
 }));
 check('T7 resize to desktop re-enables Lenis + horizontal', afterGrow.lenis && afterGrow.track === 'row', JSON.stringify(afterGrow));
 
+// ---- Task 8: reference-inspired effects layer ----
+const cursorBase = await page.evaluate(() => ({
+  cursor: !!document.querySelector('[data-test="cursor"]'),
+  htmlClass: document.documentElement.classList.contains('titk-cursor'),
+  scrollbar: getComputedStyle(document.documentElement).scrollbarColor,
+}));
+check('T8 custom cursor active on desktop', cursorBase.cursor && cursorBase.htmlClass, JSON.stringify(cursorBase));
+check('T8 scrollbar owned by palette', /35, 35, 39/.test(cursorBase.scrollbar) && /11, 11, 12/.test(cursorBase.scrollbar), cursorBase.scrollbar);
+await page.mouse.move(700, 400);
+await page.waitForTimeout(400);
+const cursorPos = await page.evaluate(() => {
+  const el = document.querySelector('[data-test="cursor"]');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+});
+check('T8 cursor dot follows pointer', !!cursorPos && Math.abs(cursorPos.x - 700) < 8 && Math.abs(cursorPos.y - 400) < 8, JSON.stringify(cursorPos));
+await page.hover('nav a:has-text("ADQUIRIR")');
+await page.waitForTimeout(350);
+const ringHover = await page.evaluate(() => {
+  const ring = document.querySelector('[data-test="cursor-ring"]');
+  if (!ring) return null;
+  return { state: ring.getAttribute('data-state'), w: ring.getBoundingClientRect().width };
+});
+check('T8 cursor ring expands on interactive hover', !!ringHover && ringHover.state === 'hover' && ringHover.w > 40, JSON.stringify(ringHover));
+
+const ticker = await page.evaluate(() => {
+  const t = document.querySelector('[data-test="ticker"]');
+  if (!t) return null;
+  return { text: t.textContent, anim: getComputedStyle(t.firstElementChild).animationName };
+});
+check('T8 ticker carries drop copy', !!ticker && /algodão peruano/.test(ticker.text) && /R\$ 249/.test(ticker.text), (ticker?.text || '').slice(0, 80));
+check('T8 ticker marquee animates on desktop', !!ticker && ticker.anim !== 'none', ticker?.anim);
+
+await page.evaluate(() => {
+  const spacer = document.querySelector('#drop01').closest('.pin-spacer') || document.querySelector('#drop01');
+  window.scrollTo(0, spacer.offsetTop + spacer.offsetHeight * 0.5);
+});
+await page.waitForTimeout(900);
+const dropState = await page.evaluate(() => {
+  const counter = document.querySelector('[data-test="drop-counter"]');
+  const prog = document.querySelector('[data-test="drop-progress"]');
+  const vids = [...document.querySelectorAll('[data-test="drop-video"]')];
+  const m = prog ? getComputedStyle(prog).transform : '';
+  const scale = m && m !== 'none' ? parseFloat(m.split('(')[1]) : 0;
+  return {
+    counter: counter?.textContent?.trim(),
+    scale,
+    vidCount: vids.length,
+    preload: vids[0]?.preload,
+    playing: vids.filter((v) => !v.paused).length,
+    times: vids.map((v) => +v.currentTime.toFixed(2)),
+  };
+});
+check('T8 drop counter reads piece index', /^0[1-3] \/ 03$/.test(dropState.counter || ''), dropState.counter);
+check('T8 drop progress line advances', dropState.scale > 0.05, String(dropState.scale));
+check('T8 three fabric videos preload none', dropState.vidCount === 3 && dropState.preload === 'none', `${dropState.vidCount} ${dropState.preload}`);
+check('T8 fabric video plays in view', dropState.playing >= 1, String(dropState.playing));
+check('T8 fabric loops offset per piece', dropState.times.length === 3 && Math.max(...dropState.times) - Math.min(...dropState.times) > 1.5, JSON.stringify(dropState.times));
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(900);
+const pausedOut = await page.evaluate(() => [...document.querySelectorAll('[data-test="drop-video"]')].every((v) => v.paused));
+check('T8 fabric videos pause out of view', pausedOut);
+
+const poster = await page.evaluate(() => document.querySelector('[data-test="hero-video"]')?.getAttribute('poster'));
+const posterStatus = poster ? (await fetch(BASE + poster)).status : 0;
+check('T8 hero poster present and served', !!poster && posterStatus === 200, `${poster} ${posterStatus}`);
+
+// fresh session: staged hero entrance + footer ignite sequence
+const ctxE = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const pE = await ctxE.newPage();
+await pE.goto(BASE, { waitUntil: 'domcontentloaded' });
+await pE.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 6000 });
+const earlyOpacity = await pE.evaluate(() => getComputedStyle(document.querySelector('[data-test="wordmark-line"]')).opacity);
+await pE.waitForTimeout(1600);
+const lateOpacity = await pE.evaluate(() => getComputedStyle(document.querySelector('[data-test="wordmark-line"]')).opacity);
+check('T8 hero wordmark enters staged', parseFloat(earlyOpacity) < 0.9, earlyOpacity);
+check('T8 hero wordmark settles visible', lateOpacity === '1', lateOpacity);
+await pE.evaluate(() => document.querySelector('#clube').scrollIntoView());
+await pE.waitForTimeout(250);
+const igniteMid = await pE.evaluate(() => [...document.querySelectorAll('#clube svg rect')].filter((r) => getComputedStyle(r).fill !== 'rgb(46, 46, 51)').length);
+await pE.waitForTimeout(1600);
+const igniteDone = await pE.evaluate(() => [...document.querySelectorAll('#clube svg rect')].filter((r) => getComputedStyle(r).fill !== 'rgb(46, 46, 51)').length);
+check('T8 footer symbol ignites in sequence', igniteMid >= 1 && igniteMid < 4, String(igniteMid));
+check('T8 footer symbol fully lit', igniteDone === 4, String(igniteDone));
+await ctxE.close();
+
+const ctxT8M = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const pT8M = await ctxT8M.newPage();
+await pT8M.goto(BASE, { waitUntil: 'networkidle' });
+const mobileCursor = await pT8M.evaluate(() => !!document.querySelector('[data-test="cursor"]'));
+check('T8 no custom cursor on touch/mobile', !mobileCursor);
+const mobileCounter = await pT8M.evaluate(() => {
+  const el = document.querySelector('[data-test="drop-counter"]');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { h: r.height, w: r.width };
+});
+check('T8 drop counter stays one line on mobile', !!mobileCounter && mobileCounter.h < 30 && mobileCounter.w > 40, JSON.stringify(mobileCounter));
+await ctxT8M.close();
+
 // reduced motion: no video element at all
 const ctxV = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 const pV = await ctxV.newPage();
 await pV.goto(BASE, { waitUntil: 'networkidle' });
 const rmVideo = await pV.evaluate(() => !!document.querySelector('[data-test="hero-video"]'));
 check('T7 reduced-motion renders no video', !rmVideo);
+const rmExtra = await pV.evaluate(() => ({
+  cursor: !!document.querySelector('[data-test="cursor"]'),
+  tickerAnim: getComputedStyle(document.querySelector('[data-test="ticker"]').firstElementChild).animationName,
+  dropVideos: document.querySelectorAll('[data-test="drop-video"]').length,
+  wordmark: getComputedStyle(document.querySelector('[data-test="wordmark-line"]')).opacity,
+}));
+check('T8 reduced-motion: no cursor', !rmExtra.cursor);
+check('T8 reduced-motion: ticker static', rmExtra.tickerAnim === 'none', rmExtra.tickerAnim);
+check('T8 reduced-motion: no fabric videos', rmExtra.dropVideos === 0, String(rmExtra.dropVideos));
+check('T8 reduced-motion: wordmark instant', rmExtra.wordmark === '1', rmExtra.wordmark);
 await ctxV.close();
 
 await browser.close();

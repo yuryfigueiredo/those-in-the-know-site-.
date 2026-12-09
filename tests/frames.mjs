@@ -17,6 +17,8 @@ async function shoot(width, height, tag, mobile) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(500);
+  await page.mouse.move(width - 60, height - 60);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/${tag}-1-hero.png` });
 
   await page.evaluate(() => {
@@ -34,7 +36,7 @@ async function shoot(width, height, tag, mobile) {
   await page.screenshot({ path: `${OUT}/${tag}-3-drop.png` });
 
   await page.evaluate(() => document.querySelector('#clube').scrollIntoView());
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1800);
   await page.screenshot({ path: `${OUT}/${tag}-4-clube.png` });
   await ctx.close();
 }

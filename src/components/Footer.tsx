@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Symbol from './Symbol';
 import { CHECKOUT_URL, INSTAGRAM_URL } from '@/data/site';
+import { useMotionMode } from '@/hooks/useMotionMode';
 
 function useRioClock(): string {
   const [time, setTime] = useState('--:--:--');
@@ -27,6 +28,37 @@ export default function Footer() {
   const [email, setEmail] = useState('');
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'erro'; text: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const [lit, setLit] = useState(0);
+  const footerRef = useRef<HTMLElement>(null);
+  const { reduced } = useMotionMode();
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    if (reduced) {
+      setLit(4);
+      return;
+    }
+    let step = 0;
+    let id: ReturnType<typeof setInterval> | undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        id = setInterval(() => {
+          step += 1;
+          setLit(step);
+          if (step >= 4) clearInterval(id);
+        }, 220);
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (id) clearInterval(id);
+    };
+  }, [reduced]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,9 +85,9 @@ export default function Footer() {
   };
 
   return (
-    <footer id="clube" className="border-t border-borda bg-void pt-20">
+    <footer ref={footerRef} id="clube" className="border-t border-borda bg-void pt-20">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <Symbol activeCount={4} className="mx-auto w-full max-w-2xl opacity-90" />
+        <Symbol activeCount={lit} className="mx-auto w-full max-w-2xl opacity-90" />
 
         <div className="mx-auto mt-16 max-w-xl text-center">
           <p className="font-mono text-sm text-papel">

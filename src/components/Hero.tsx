@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import Symbol from './Symbol';
 import { useMotionMode } from '@/hooks/useMotionMode';
 
@@ -9,9 +10,49 @@ const WORDMARK = ['THOSE', 'IN', 'THE', 'KNOW'];
 export default function Hero() {
   const [videoReady, setVideoReady] = useState(false);
   const { reduced } = useMotionMode();
+  const rootRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const lines = rootRef.current?.querySelectorAll('[data-test="wordmark-line"]');
+    if (!lines || lines.length === 0) return;
+    if (reduced) {
+      gsap.set(lines, { opacity: 1, y: 0, filter: 'blur(0px)' });
+      return;
+    }
+    gsap.set(lines, { opacity: 0, y: 40, filter: 'blur(8px)' });
+    let tl: gsap.core.Tween | null = null;
+    const start = () => {
+      tl = gsap.to(lines, {
+        opacity: 1,
+        y: 0,
+        filter: 'blur(0px)',
+        duration: 0.9,
+        stagger: 0.12,
+        ease: 'power3.out',
+      });
+    };
+    if (document.documentElement.dataset.intro === 'done') {
+      start();
+      return () => {
+        tl?.kill();
+      };
+    }
+    const mo = new MutationObserver(() => {
+      if (document.documentElement.dataset.intro === 'done') {
+        mo.disconnect();
+        start();
+      }
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-intro'] });
+    return () => {
+      mo.disconnect();
+      tl?.kill();
+    };
+  }, [reduced]);
 
   return (
     <section
+      ref={rootRef}
       id="hero"
       className="relative flex min-h-screen flex-col justify-center overflow-hidden pt-16"
     >
@@ -45,6 +86,7 @@ export default function Hero() {
         <video
           data-test="hero-video"
           src="/videos/hero.mp4"
+          poster="/videos/hero-poster.jpg"
           autoPlay
           muted
           loop

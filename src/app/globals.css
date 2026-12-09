@@ -19,6 +19,23 @@
 
 html {
   scroll-behavior: auto;
+  scrollbar-color: var(--color-chumbo) var(--color-void);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-chumbo);
+  border: 2px solid var(--color-void);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-spot);
 }
 
 body {
@@ -82,4 +99,63 @@ html[data-intro="done"] [data-test="preloader"] {
 @media (prefers-reduced-motion: reduce) {
   [data-test="preloader"] { display: none; }
   .grain-overlay, .hero-light, .hero-cue rect { animation: none; }
+}
+
+html.titk-cursor,
+html.titk-cursor * {
+  cursor: none;
+}
+
+.cursor-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--color-spot);
+  pointer-events: none;
+}
+
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid var(--color-fumaca);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: width 250ms ease, height 250ms ease, margin 250ms ease, border-color 250ms ease;
+}
+.cursor-ring[data-state='hover'] {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: var(--color-spot);
+}
+
+.ticker {
+  overflow: hidden;
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-run 42s linear infinite;
+}
+.ticker-half {
+  display: flex;
+  flex-shrink: 0;
+}
+
+@keyframes ticker-run {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
 }

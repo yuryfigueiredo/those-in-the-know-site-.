@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: EXE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const consoleErrors = [];
 page.on('console', (m) => {
-  // hero.mp4 404 is expected until the real Veo loop is uploaded to public/videos/
+  // hero-real.mp4 is the photoreal-surreal loop rendered from the concrete penrose plate
   const loc = m.location()?.url || '';
   if (m.type() === 'error' && !m.text().includes('hero.mp4') && !loc.includes('hero.mp4')) consoleErrors.push(m.text());
 });
@@ -103,7 +103,7 @@ const hero = await page.evaluate(() => {
 });
 check('T3 wordmark 4 lines', JSON.stringify(hero.words) === JSON.stringify(['THOSE', 'IN', 'THE', 'KNOW']), JSON.stringify(hero.words));
 check('T3 wordmark stepped indent', hero.lefts.length === 4 && hero.lefts.every((v, i) => i === 0 || v > hero.lefts[i - 1]), JSON.stringify(hero.lefts));
-check('T3 video slot points to /videos/hero.mp4', hero.videoSrc === '/videos/hero.mp4', hero.videoSrc);
+check('T3 video slot points to /videos/hero-real.mp4', hero.videoSrc === '/videos/hero-real.mp4', hero.videoSrc);
 check('T3 fallback under video, opacity gated by readiness', hero.fallbackVisible && (hero.videoReady ? hero.videoOpacity === '1' : hero.videoOpacity === '0'), `fallback=${hero.fallbackVisible} ready=${hero.videoReady} videoOpacity=${hero.videoOpacity}`);
 check('T3 grain overlay is pointer-transparent', hero.grainPointerEvents === 'none', hero.grainPointerEvents);
 
@@ -411,6 +411,7 @@ const dropState = await page.evaluate(() => {
     counter: counter?.textContent?.trim(),
     scale,
     vidCount: vids.length,
+    srcs: vids.map((v) => v.getAttribute('src')),
     preload: vids[0]?.preload,
     playing: vids.filter((v) => !v.paused).length,
     times: vids.map((v) => +v.currentTime.toFixed(2)),
@@ -419,6 +420,7 @@ const dropState = await page.evaluate(() => {
 check('T8 drop counter reads piece index', /^0[1-3] \/ 03$/.test(dropState.counter || ''), dropState.counter);
 check('T8 drop progress line advances', dropState.scale > 0.05, String(dropState.scale));
 check('T8 three fabric videos preload none', dropState.vidCount === 3 && dropState.preload === 'none', `${dropState.vidCount} ${dropState.preload}`);
+check('T8 fabric videos point to /videos/fabric-real.mp4', dropState.srcs.length === 3 && dropState.srcs.every((s) => s === '/videos/fabric-real.mp4'), JSON.stringify(dropState.srcs));
 check('T8 fabric video plays in view', dropState.playing >= 1, String(dropState.playing));
 check('T8 fabric loops offset per piece', dropState.times.length === 3 && Math.max(...dropState.times) - Math.min(...dropState.times) > 1.5, JSON.stringify(dropState.times));
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -428,7 +430,7 @@ check('T8 fabric videos pause out of view', pausedOut);
 
 const poster = await page.evaluate(() => document.querySelector('[data-test="hero-video"]')?.getAttribute('poster'));
 const posterStatus = poster ? (await fetch(BASE + poster)).status : 0;
-check('T8 hero poster present and served', !!poster && posterStatus === 200, `${poster} ${posterStatus}`);
+check('T8 hero poster present and served', poster === '/videos/hero-real-poster.jpg' && posterStatus === 200, `${poster} ${posterStatus}`);
 
 // fresh session: staged hero entrance + footer ignite sequence
 const ctxE = await browser.newContext({ viewport: { width: 1440, height: 900 } });

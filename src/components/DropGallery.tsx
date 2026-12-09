@@ -122,7 +122,7 @@ export default function DropGallery() {
               {!reduced && (
                 <video
                   data-test="drop-video"
-                  src="/videos/fabric.mp4"
+                  src="/videos/fabric-real.mp4"
                   muted
                   loop
                   playsInline

@@ -11,6 +11,12 @@ export default function Hero() {
   const [videoReady, setVideoReady] = useState(false);
   const { reduced } = useMotionMode();
   const rootRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useLayoutEffect(() => {
+    // canplay can fire before hydration attaches onCanPlay; readyState covers that race
+    if (videoRef.current && videoRef.current.readyState >= 3) setVideoReady(true);
+  }, []);
 
   useLayoutEffect(() => {
     const lines = rootRef.current?.querySelectorAll('[data-test="wordmark-line"]');
@@ -84,9 +90,10 @@ export default function Hero() {
 
       {!reduced && (
         <video
+          ref={videoRef}
           data-test="hero-video"
-          src="/videos/hero.mp4"
-          poster="/videos/hero-poster.jpg"
+          src="/videos/hero-real.mp4"
+          poster="/videos/hero-real-poster.jpg"
           autoPlay
           muted
           loop

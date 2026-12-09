@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
-const require = createRequire('C:/Users/Yury/pw-check/package.json');
-const { chromium } = require('playwright-core');
+import { chromium } from 'playwright-core';
 
 const EXE = 'C:/Users/Yury/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe';
-const BASE = process.env.TITK_URL || 'http://localhost:3000';
+const BASE = process.env.TITK_URL || 'http://localhost:3100';
 const OUT = 'docs/v1-frames';
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -23,7 +21,7 @@ async function shoot(width, height, tag, mobile) {
 
   await page.evaluate(() => {
     const heroH = document.querySelector('#hero').offsetHeight;
-    window.scrollTo(0, heroH + window.innerHeight * 1.1);
+    window.scrollTo(0, heroH + window.innerHeight * 1.55);
   });
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${OUT}/${tag}-2-manifesto.png` });

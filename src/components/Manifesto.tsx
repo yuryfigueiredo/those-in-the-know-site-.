@@ -11,8 +11,10 @@ const LINES = [
   'a gente não faz roupa pra todo mundo.',
   'faz pra quem entende o silêncio de uma peça bem cortada.',
   'algodão peruano. caimento oversized. sem logo gritando.',
-  'quem realmente sabe não se coloca no topo —',
-  'desce a escada.',
+  'quem veste se coloca no topo —',
+  'não por dono da verdade:',
+  'por saber que não é.',
+  'desce a escada — e sobe cada vez mais.',
 ];
 
 export default function Manifesto() {

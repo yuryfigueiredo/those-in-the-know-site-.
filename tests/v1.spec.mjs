@@ -1,10 +1,8 @@
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
-const require = createRequire('C:/Users/Yury/pw-check/package.json');
-const { chromium } = require('playwright-core');
+import { chromium } from 'playwright-core';
 
 const EXE = 'C:/Users/Yury/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe';
-const BASE = process.env.TITK_URL || 'http://localhost:3000';
+const BASE = process.env.TITK_URL || 'http://localhost:3100';
 const results = [];
 function check(name, cond, detail = '') {
   results.push({ name, ok: !!cond, detail });

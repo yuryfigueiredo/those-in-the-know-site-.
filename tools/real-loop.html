@@ -29,10 +29,39 @@ function mulberry32(a) {
   };
 }
 
-const plate = new Image();
+let plate = null;
 window.plateReady = false;
-plate.onload = () => { window.plateReady = true; draw(); };
-plate.src = params.get('plate');
+const WARP = params.get('warp') === '1';
+const plateImg = new Image();
+plateImg.onload = () => {
+  if (!WARP) {
+    plate = plateImg;
+    window.plateReady = true;
+    draw();
+    return;
+  }
+  // clone-stamp the source plate's missing-step stain at the right corner with clean tread texture
+  const c = document.createElement('canvas');
+  c.width = plateImg.width; c.height = plateImg.height;
+  const cx = c.getContext('2d');
+  cx.drawImage(plateImg, 0, 0);
+  const patch = document.createElement('canvas');
+  patch.width = 44; patch.height = 28;
+  const px = patch.getContext('2d');
+  px.drawImage(plateImg, 1250, 352, 44, 28, 0, 0, 44, 28);
+  px.globalCompositeOperation = 'destination-in';
+  const g = px.createRadialGradient(22, 14, 4, 22, 14, 24);
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.7, 'rgba(0,0,0,0.9)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  px.fillStyle = g;
+  px.fillRect(0, 0, 44, 28);
+  cx.drawImage(patch, 1197, 373);
+  plate = c;
+  window.plateReady = true;
+  draw();
+};
+plateImg.src = params.get('plate');
 
 const noise = document.createElement('canvas');
 noise.width = 256; noise.height = 256;
@@ -90,6 +119,152 @@ function drawPlate(scale, dx, dy) {
   ctx.drawImage(plate, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
 }
 
+// penrose ring centerline in plate pixels: two descending runs, two ascending — the impossible loop
+const RING = [
+  { x: 616, y: 150 },
+  { x: 1390, y: 476 },
+  { x: 971, y: 812 },
+  { x: 414, y: 500 },
+];
+const RING_W = [160, 105, 160, 95];
+const RING_SEG = 192, RING_U = 6;
+// smooth closed centerline: straight runs joined by rounded corners so the warp field stays fold-free
+const RING_PTS = (() => {
+  const pts = [];
+  const n = RING.length;
+  const r = 170;
+  const dirs = RING.map((p, i) => {
+    const q = RING[(i + 1) % n];
+    const l = Math.hypot(q.x - p.x, q.y - p.y);
+    return { x: (q.x - p.x) / l, y: (q.y - p.y) / l };
+  });
+  const entry = RING.map((p, i) => ({ x: p.x - dirs[(i + 3) % n].x * r, y: p.y - dirs[(i + 3) % n].y * r }));
+  const exit = RING.map((p, i) => ({ x: p.x + dirs[i].x * r, y: p.y + dirs[i].y * r }));
+  const push = (x, y, tx, ty, w) => pts.push({ x, y, tx, ty, w });
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const a = exit[i], b = entry[j];
+    const straightLen = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(2, Math.round(straightLen / 10));
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, dirs[i].x, dirs[i].y, RING_W[i]);
+    }
+    const c = RING[j], e2 = exit[j];
+    const cs = 20;
+    for (let k = 0; k < cs; k++) {
+      const t = k / cs;
+      const x = (1 - t) * (1 - t) * b.x + 2 * (1 - t) * t * c.x + t * t * e2.x;
+      const y = (1 - t) * (1 - t) * b.y + 2 * (1 - t) * t * c.y + t * t * e2.y;
+      let tx = 2 * (1 - t) * (c.x - b.x) + 2 * t * (e2.x - c.x);
+      let ty = 2 * (1 - t) * (c.y - b.y) + 2 * t * (e2.y - c.y);
+      const tl = Math.hypot(tx, ty);
+      // keep half-width below the local radius of curvature or the inner band edge folds
+      const ax = 2 * (e2.x - 2 * c.x + b.x), ay = 2 * (e2.y - 2 * c.y + b.y);
+      const kappa = Math.abs(tx * ay - ty * ax) / (tl * tl * tl);
+      const wCap = kappa > 1e-6 ? 0.6 / kappa : Infinity;
+      push(x, y, tx / tl, ty / tl, Math.min(RING_W[i] + (RING_W[j] - RING_W[i]) * t, wCap));
+    }
+  }
+  let acc = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const q = pts[(i + 1) % pts.length];
+    pts[i].s = acc;
+    acc += Math.hypot(q.x - pts[i].x, q.y - pts[i].y);
+  }
+  pts.total = acc;
+  return pts;
+})();
+const RING_L = RING_PTS.total;
+function ringPoint(s, u) {
+  const d = ((s % RING_L) + RING_L) % RING_L;
+  let lo = 0, hi = RING_PTS.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (RING_PTS[mid].s <= d) lo = mid; else hi = mid - 1;
+  }
+  const p = RING_PTS[lo], q = RING_PTS[(lo + 1) % RING_PTS.length];
+  const span = (q.s > p.s ? q.s : RING_L) - p.s;
+  const t = span > 0 ? (d - p.s) / span : 0;
+  const x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t;
+  const w = p.w + (q.w - p.w) * t;
+  const tx = p.tx + (q.tx - p.tx) * t, ty = p.ty + (q.ty - p.ty) * t;
+  return { x: x - ty * u * w, y: y + tx * u * w, sN: s / RING_L };
+}
+function triAffine(src, dst) {
+  const [s0, s1, s2] = src, [d0, d1, d2] = dst;
+  const den = (s1.x - s0.x) * (s2.y - s0.y) - (s2.x - s0.x) * (s1.y - s0.y);
+  const a = ((d1.x - d0.x) * (s2.y - s0.y) - (d2.x - d0.x) * (s1.y - s0.y)) / den;
+  const c = ((d2.x - d0.x) * (s1.x - s0.x) - (d1.x - d0.x) * (s2.x - s0.x)) / den;
+  const b = ((d1.y - d0.y) * (s2.y - s0.y) - (d2.y - d0.y) * (s1.y - s0.y)) / den;
+  const d = ((d2.y - d0.y) * (s1.x - s0.x) - (d1.y - d0.y) * (s2.x - s0.x)) / den;
+  return [a, b, c, d, d0.x - a * s0.x - c * s0.y, d0.y - b * s0.x - d * s0.y];
+}
+function drawTri(src, dstRaw) {
+  // inflate ~0.7px so antialiased clip edges of neighbouring tris overlap instead of leaving hairline gaps
+  const cx = (dstRaw[0].x + dstRaw[1].x + dstRaw[2].x) / 3;
+  const cy = (dstRaw[0].y + dstRaw[1].y + dstRaw[2].y) / 3;
+  const dst = dstRaw.map((p) => {
+    const dx = p.x - cx, dy = p.y - cy;
+    const l = Math.hypot(dx, dy) || 1;
+    return { x: p.x + (dx / l) * 0.7, y: p.y + (dy / l) * 0.7 };
+  });
+  const m = triAffine(src, dst);
+  const xs = src.map((p) => p.x), ys = src.map((p) => p.y);
+  const sx = Math.min(...xs), sy = Math.min(...ys);
+  const sw = Math.max(...xs) - sx, sh = Math.max(...ys) - sy;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(dst[0].x, dst[0].y);
+  ctx.lineTo(dst[1].x, dst[1].y);
+  ctx.lineTo(dst[2].x, dst[2].y);
+  ctx.closePath();
+  ctx.clip();
+  ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+  ctx.drawImage(plate, sx, sy, sw, sh, sx, sy, sw, sh);
+  ctx.restore();
+}
+// impossible motion: escalation waves travel the closed loop while the stone shuffles along its own runs
+function warpDisp(sN, u) {
+  const fall = (1 - u * u) ** 1.5;
+  const dy = (18 * Math.sin(TAU * 3 * sN - phase) + 6 * Math.sin(TAU * 6 * sN - 2 * phase + 1.7)) * fall;
+  return { dx: 0, dy };
+}
+function drawWarpBand(scale, dx, dy) {
+  const pw = plate.width, ph = plate.height;
+  const cover = Math.max(W / pw, H / ph) * scale;
+  const dw = pw * cover, dh = ph * cover;
+  ctx.save();
+  ctx.translate((W - dw) / 2 + dx, (H - dh) / 2 + dy);
+  ctx.scale(cover, cover);
+  for (let i = 0; i < RING_SEG; i++) {
+    const s0 = (i / RING_SEG) * RING_L, s1 = ((i + 1) / RING_SEG) * RING_L;
+    for (let j = 0; j < RING_U; j++) {
+      const u0 = -1 + (2 * j) / RING_U, u1 = -1 + (2 * (j + 1)) / RING_U;
+      const p00 = ringPoint(s0, u0), p10 = ringPoint(s1, u0), p11 = ringPoint(s1, u1), p01 = ringPoint(s0, u1);
+      const d00 = warpDisp(p00.sN, u0), d10 = warpDisp(p10.sN, u0);
+      const d11 = warpDisp(p11.sN, u1), d01 = warpDisp(p01.sN, u1);
+      const q00 = { x: p00.x + d00.dx, y: p00.y + d00.dy }, q10 = { x: p10.x + d10.dx, y: p10.y + d10.dy };
+      const q11 = { x: p11.x + d11.dx, y: p11.y + d11.dy }, q01 = { x: p01.x + d01.dx, y: p01.y + d01.dy };
+      drawTri([p00, p10, p11], [q00, q10, q11]);
+      drawTri([p00, p11, p01], [q00, q11, q01]);
+    }
+  }
+  if (params.get('debug') === '1') {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#D9A441';
+    for (const u of [-1, 0, 1]) {
+      ctx.beginPath();
+      for (let i = 0; i <= RING_SEG; i++) {
+        const p = ringPoint((i / RING_SEG) * RING_L, u);
+        i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function flicker(amount, freq) {
   const a = amount * (0.5 + 0.5 * Math.sin(phase * freq)) + amount * 0.5 * (0.5 + 0.5 * Math.sin(phase * (freq + 8)));
   ctx.save();
@@ -115,6 +290,7 @@ function drawRealHero() {
   ctx.save();
   ctx.translate(jx, jy);
   drawPlate(1.05 + 0.015 * Math.sin(phase), Math.sin(phase) * 10, Math.cos(phase) * 6);
+  if (WARP) drawWarpBand(1.05 + 0.015 * Math.sin(phase), Math.sin(phase) * 10, Math.cos(phase) * 6);
   flicker(0.10, 5);
   // independent sweeping shaft: moves at its own rate against the plate drift
   const sx = W * (0.55 + 0.30 * (0.5 + 0.5 * Math.sin(phase)));

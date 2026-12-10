@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+import path from 'node:path';
+const EXE = 'C:/Users/Yury/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe';
+const ROOT = process.cwd();
+const plate = process.argv[2];
+const t = parseFloat(process.argv[3] || '2');
+const out = process.argv[4] || 'docs/previews/still.png';
+const dbg = process.argv[5] || '0';
+const warp = process.argv[6] === '1' ? '&warp=1' : '';
+const browser = await chromium.launch({ executablePath: EXE, args: ['--allow-file-access-from-files'] });
+const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+const plateUrl = 'file://' + path.resolve(ROOT, plate).split(path.sep).join('/');
+await page.goto(`file://${ROOT}/tools/real-loop.html?mode=real-hero&w=960&h=540&dur=8&debug=${dbg}${warp}&plate=${encodeURIComponent(plateUrl)}`);
+await page.waitForFunction(() => window.plateReady === true);
+await page.evaluate((tt) => window.setT(tt), t);
+await page.screenshot({ path: out });
+await browser.close();

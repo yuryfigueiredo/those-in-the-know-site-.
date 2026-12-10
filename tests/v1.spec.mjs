@@ -215,15 +215,22 @@ const drop = await page.evaluate(() => {
     pinned: !!document.querySelector('#drop01')?.closest('.pin-spacer') || !!document.querySelector('.pin-spacer #drop01'),
   };
 });
-check('T5 three piece cards', drop.count === 3, String(drop.count));
-check('T5 codes TITK-01/03..03/03', JSON.stringify(drop.codes) === JSON.stringify(['TITK-01/03', 'TITK-02/03', 'TITK-03/03']), JSON.stringify(drop.codes));
-check('T5 price R$ 249 on all', drop.prices.every((p) => p === 'R$ 249'), JSON.stringify(drop.prices));
+check('T5 four piece cards', drop.count === 4, String(drop.count));
+check('T5 codes TITK-01/04..04/04', JSON.stringify(drop.codes) === JSON.stringify(['TITK-01/04', 'TITK-02/04', 'TITK-03/04', 'TITK-04/04']), JSON.stringify(drop.codes));
+check('T5 prices 249/249/259/259', JSON.stringify(drop.prices) === JSON.stringify(['R$ 249', 'R$ 249', 'R$ 259', 'R$ 259']), JSON.stringify(drop.prices));
 check('T5 UTM per piece', JSON.stringify(drop.hrefs) === JSON.stringify([
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca01',
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca02',
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peca03',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=oversized-preta',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=oversized-claras',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peruano-branca',
+  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peruano-escuras',
 ]), JSON.stringify(drop.hrefs));
-check('T5 material + fit + honest null specs', drop.specs.every((s) => /algodão peruano/.test(s) && /oversized/.test(s) && /—/.test(s)), JSON.stringify(drop.specs));
+const specPins = [
+  /algodão · oversized · preta/,
+  /algodão · oversized · off-white & areia/,
+  /algodão peruano · regular · branca/,
+  /algodão peruano · regular · preta & marinho/,
+];
+check('T5 material + fit + honest null specs', drop.specs.length === 4 && drop.specs.every((s, i) => specPins[i].test(s) && /—/.test(s)), JSON.stringify(drop.specs));
 check('T5 desktop track is horizontal and pinned', drop.trackFlex === 'row' && drop.pinned, `${drop.trackFlex} pinned=${drop.pinned}`);
 
 await page.evaluate(() => {
@@ -262,11 +269,11 @@ const dropMobile = await pM.evaluate(() => {
   const rects = cards.map((c) => c.getBoundingClientRect());
   return {
     count: cards.length,
-    stacked: rects.length === 3 && rects[1].top >= rects[0].bottom - 1 && rects[2].top >= rects[1].bottom - 1,
+    stacked: rects.length >= 2 && rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 1),
     widths: rects.map((r) => Math.round(r.width)),
   };
 });
-check('T5 mobile stacks 3 cards full-width', dropMobile.count === 3 && dropMobile.stacked && dropMobile.widths.every((w) => w > 300 && w <= 390), JSON.stringify(dropMobile));
+check('T5 mobile stacks 4 cards full-width', dropMobile.count === 4 && dropMobile.stacked && dropMobile.widths.every((w) => w > 300 && w <= 390), JSON.stringify(dropMobile));
 await ctxM.close();
 
 // ---- Task 6: footer + clube ----
@@ -423,12 +430,12 @@ const dropState = await page.evaluate(() => {
     times: vids.map((v) => +v.currentTime.toFixed(2)),
   };
 });
-check('T8 drop counter reads piece index', /^0[1-3] \/ 03$/.test(dropState.counter || ''), dropState.counter);
+check('T8 drop counter reads piece index', /^0[1-4] \/ 04$/.test(dropState.counter || ''), dropState.counter);
 check('T8 drop progress line advances', dropState.scale > 0.05, String(dropState.scale));
-check('T8 three fabric videos preload none', dropState.vidCount === 3 && dropState.preload === 'none', `${dropState.vidCount} ${dropState.preload}`);
-check('T8 fabric videos point to /videos/fabric-real.mp4', dropState.srcs.length === 3 && dropState.srcs.every((s) => s === '/videos/fabric-real.mp4'), JSON.stringify(dropState.srcs));
+check('T8 four fabric videos preload none', dropState.vidCount === 4 && dropState.preload === 'none', `${dropState.vidCount} ${dropState.preload}`);
+check('T8 fabric videos point to /videos/fabric-real.mp4', dropState.srcs.length === 4 && dropState.srcs.every((s) => s === '/videos/fabric-real.mp4'), JSON.stringify(dropState.srcs));
 check('T8 fabric video plays in view', dropState.playing >= 1, String(dropState.playing));
-check('T8 fabric loops offset per piece', dropState.times.length === 3 && Math.max(...dropState.times) - Math.min(...dropState.times) > 1.5, JSON.stringify(dropState.times));
+check('T8 fabric loops offset per piece', dropState.times.length === 4 && Math.max(...dropState.times) - Math.min(...dropState.times) > 1.5, JSON.stringify(dropState.times));
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.waitForTimeout(900);
 const pausedOut = await page.evaluate(() => [...document.querySelectorAll('[data-test="drop-video"]')].every((v) => v.paused));

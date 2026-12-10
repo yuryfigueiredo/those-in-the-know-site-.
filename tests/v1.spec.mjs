@@ -119,12 +119,18 @@ check('T3 preloader visible on first visit', preloaderEarly);
 await p2.waitForSelector('[data-test="preloader"]', { state: 'hidden', timeout: 2500 });
 const introKey = await p2.evaluate(() => sessionStorage.getItem('titk_intro_v1'));
 check('T3 preloader finishes <= 2.5s and marks session', !!introKey, introKey);
+const reloadErrors = [];
+p2.on('console', (m) => { if (m.type() === 'error') reloadErrors.push(m.text()); });
+p2.on('pageerror', (e) => reloadErrors.push(String(e)));
 await p2.reload({ waitUntil: 'domcontentloaded' });
 const preloaderOnReload = await p2.evaluate(() => {
   const el = document.querySelector('[data-test="preloader"]');
   return el ? getComputedStyle(el).display !== 'none' : false;
 });
 check('T3 preloader skipped on reload (same session)', !preloaderOnReload);
+await p2.waitForTimeout(600);
+const hydrationErrors = reloadErrors.filter((t) => /hydrat/i.test(t));
+check('T3 reload with intro seen: no hydration mismatch', hydrationErrors.length === 0, hydrationErrors.join(' | ').slice(0, 200));
 await ctx2.close();
 
 // reduced motion: no preloader, content readable

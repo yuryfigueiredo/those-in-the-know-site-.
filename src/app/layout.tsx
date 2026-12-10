@@ -37,6 +37,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${archivo.variable} ${instrument.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
     >
       <body className="antialiased">
         <script

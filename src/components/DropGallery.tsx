@@ -62,7 +62,7 @@ export default function DropGallery() {
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           setProgress(self.progress);
-          setIndex(Math.min(3, Math.floor(self.progress * 3) + 1));
+          setIndex(Math.min(DROP01.length, Math.floor(self.progress * DROP01.length) + 1));
         },
       },
     });
@@ -84,11 +84,11 @@ export default function DropGallery() {
           <div>
             <p className="font-mono text-xs tracking-widest text-spot">drop 01 — arquivo</p>
             <h2 className="mt-3 font-display text-3xl font-bold uppercase tracking-tight text-papel [font-stretch:125%] md:text-4xl">
-              Três peças. Nada a mais.
+              Quatro peças. Nada a mais.
             </h2>
           </div>
           <p data-test="drop-counter" className="shrink-0 whitespace-nowrap font-mono text-xs tracking-widest text-fumaca">
-            0{index} / 03
+            0{index} / 0{DROP01.length}
           </p>
         </div>
         <div className="mt-4 h-px w-full bg-borda">

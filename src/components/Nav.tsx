@@ -2,6 +2,7 @@
 
 import Symbol from './Symbol';
 import MagneticButton from './MagneticButton';
+import SoundToggle from './SoundToggle';
 import useSectionActivity from '@/hooks/useSectionActivity';
 import { acquireUrl } from '@/data/site';
 
@@ -29,12 +30,15 @@ export default function Nav() {
             </a>
           ))}
         </div>
-        <MagneticButton
-          href={acquireUrl('nav')}
-          className="inline-block border border-borda px-4 py-2 font-mono text-xs tracking-widest text-papel transition-colors hover:border-spot hover:text-spot"
-        >
-          ADQUIRIR ↗
-        </MagneticButton>
+        <div className="flex items-center gap-5">
+          <SoundToggle />
+          <MagneticButton
+            href={acquireUrl('nav')}
+            className="inline-block border border-borda px-4 py-2 font-mono text-xs tracking-widest text-papel transition-colors hover:border-spot hover:text-spot"
+          >
+            ADQUIRIR ↗
+          </MagneticButton>
+        </div>
       </div>
     </nav>
   );

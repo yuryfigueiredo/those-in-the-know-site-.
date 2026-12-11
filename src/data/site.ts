@@ -1,4 +1,4 @@
-export const CHECKOUT_URL = 'https://reserva.ink/thoseintheknow';
+export const CHECKOUT_URL = 'https://shop.thoseintheknow.com.br';
 
 export const INSTAGRAM_URL = 'https://instagram.com/usethoseintheknow';
 

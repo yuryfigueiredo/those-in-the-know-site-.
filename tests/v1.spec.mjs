@@ -59,7 +59,7 @@ const nav = await page.evaluate(() => {
 check('T2 nav exists', !!nav);
 check('T2 nav fixed 64px', nav && nav.position === 'fixed' && nav.height === 64, `${nav?.position} ${nav?.height}px`);
 check('T2 symbol has 4 strokes', nav && nav.rectCount === 4, String(nav?.rectCount));
-check('T2 acquire href exact', nav && nav.acquireHref === 'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=nav', nav?.acquireHref);
+check('T2 acquire href exact', nav && nav.acquireHref === 'https://shop.thoseintheknow.com.br/?utm_source=site&utm_campaign=drop01&utm_content=nav', nav?.acquireHref);
 const SPOT = 'rgb(217, 164, 65)';
 check('T2 at top stroke 1 is spot', nav && nav.fills[0] === SPOT && nav.fills[1] !== SPOT, JSON.stringify(nav?.fills));
 
@@ -219,10 +219,10 @@ check('T5 four piece cards', drop.count === 4, String(drop.count));
 check('T5 codes TITK-01/04..04/04', JSON.stringify(drop.codes) === JSON.stringify(['TITK-01/04', 'TITK-02/04', 'TITK-03/04', 'TITK-04/04']), JSON.stringify(drop.codes));
 check('T5 prices 249/249/259/259', JSON.stringify(drop.prices) === JSON.stringify(['R$ 249', 'R$ 249', 'R$ 259', 'R$ 259']), JSON.stringify(drop.prices));
 check('T5 UTM per piece', JSON.stringify(drop.hrefs) === JSON.stringify([
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=oversized-preta',
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=oversized-claras',
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peruano-branca',
-  'https://reserva.ink/thoseintheknow?utm_source=site&utm_campaign=drop01&utm_content=peruano-escuras',
+  'https://shop.thoseintheknow.com.br/?utm_source=site&utm_campaign=drop01&utm_content=oversized-preta',
+  'https://shop.thoseintheknow.com.br/?utm_source=site&utm_campaign=drop01&utm_content=oversized-claras',
+  'https://shop.thoseintheknow.com.br/?utm_source=site&utm_campaign=drop01&utm_content=peruano-branca',
+  'https://shop.thoseintheknow.com.br/?utm_source=site&utm_campaign=drop01&utm_content=peruano-escuras',
 ]), JSON.stringify(drop.hrefs));
 const specPins = [
   /algodão · oversized · preta/,
@@ -288,7 +288,7 @@ const footer = await page.evaluate(() => {
     copy: f.textContent.includes('entra pro clube. sem spam. só drop.'),
     clockText: clock ? clock.textContent.trim() : null,
     hasInstagram: !!f.querySelector('a[href*="instagram.com"]'),
-    hasCheckout: !!f.querySelector('a[href*="reserva.ink"]'),
+    hasCheckout: !!f.querySelector('a[href*="shop.thoseintheknow.com.br"]'),
   };
 });
 check('T6 footer symbol large scale', footer.symbolWidth > 300, String(footer.symbolWidth));

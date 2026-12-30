@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Archivo, Instrument_Serif, IBM_Plex_Mono } from 'next/font/google';
+import VercelAnalytics from '@/components/VercelAnalytics';
 import './globals.css';
 
 const archivo = Archivo({
@@ -25,6 +26,10 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://those-in-the-know-site.vercel.app'),
+  alternates: {
+    canonical: './',
+  },
   title: 'Those in the Know — conceitual luxury',
   description:
     'Arte vestível em algodão peruano. Drop 01. Rio de Janeiro. if you know, you know.',
@@ -41,11 +46,33 @@ export default function RootLayout({
     >
       <body className="antialiased">
         <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'Organization',
+                  name: 'Those in the Know',
+                  url: 'https://those-in-the-know-site.vercel.app',
+                },
+                {
+                  '@type': 'WebSite',
+                  name: 'Those in the Know',
+                  url: 'https://those-in-the-know-site.vercel.app',
+                  inLanguage: 'pt-BR',
+                },
+              ],
+            }),
+          }}
+        />
+        <script
           dangerouslySetInnerHTML={{
             __html: `try{if(sessionStorage.getItem('titk_intro_v1')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='done'}catch(e){}`,
           }}
         />
         {children}
+        <VercelAnalytics />
       </body>
     </html>
   );
